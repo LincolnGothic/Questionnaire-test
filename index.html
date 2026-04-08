@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Question Bank Practice</title>
+  <style>
+    :root {
+      --bg: #f2f2f2; --card: #fff; --text: #111; --muted: #6b7280; --line: #d9d9d9;
+      --accent: #ff9800; --ok: #16a34a; --bad: #dc2626; --shadow: 0 10px 24px rgba(0,0,0,.06);
+    }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; background:var(--bg); color:var(--text); }
+    .app { max-width:760px; margin:0 auto; min-height:100vh; }
+    .topbar { position:sticky; top:0; z-index:10; background:rgba(242,242,242,.92); backdrop-filter:blur(8px); border-bottom:1px solid #e3e3e3; padding:18px 18px 14px; }
+    .title-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+    .title { font-size:2rem; font-weight:800; text-align:center; flex:1; }
+    .title-badge { font-size:1rem; color:var(--muted); min-width:56px; text-align:right; cursor:pointer; user-select:none; }
+    .screen { display:none; padding:18px; } .screen.active { display:block; }
+    .menu-list, .list { display:grid; gap:18px; margin-top:18px; }
+    .menu-btn { width:100%; border:1.5px solid var(--line); background:#f8f8f8; border-radius:999px; padding:20px 24px; font-size:1.1rem; font-weight:750; text-align:center; cursor:pointer; box-shadow:var(--shadow); }
+    .menu-btn.special { background:var(--accent); border-color:transparent; }
+    .hint, .empty { text-align:center; color:var(--muted); margin-top:26px; line-height:1.6; font-size:.95rem; }
+    .card, .stat, .list-item { background:var(--card); border-radius:22px; box-shadow:var(--shadow); padding:18px; border:1px solid #ececec; }
+    .meta-row { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:14px; color:var(--muted); font-size:.96rem; font-weight:600; }
+    .progress { height:10px; background:#ececec; border-radius:999px; overflow:hidden; margin:12px 0 18px; }
+    .progress-bar { height:100%; background:var(--accent); width:0%; transition:width .2s ease; }
+    .question-text { font-size:1.2rem; font-weight:750; line-height:1.55; margin-bottom:14px; }
+    .options { display:grid; gap:12px; margin-top:10px; }
+    .option-btn { width:100%; border:1.5px solid #e0e0e0; background:#fff; border-radius:18px; padding:14px 16px; text-align:left; cursor:pointer; font-size:1rem; line-height:1.45; }
+    .option-btn.selected { border-color:#8fb7ff; background:#eef5ff; }
+    .option-btn.correct { border-color:#97d8ab; background:#ecfdf3; }
+    .option-btn.wrong { border-color:#f6a5a5; background:#fff1f2; }
+    .feedback { margin-top:16px; padding:14px 16px; border-radius:18px; line-height:1.5; font-size:.98rem; display:none; }
+    .feedback.show { display:block; } .feedback.ok { background:#ecfdf3; color:#166534; border:1px solid #bbf7d0; } .feedback.bad { background:#fff1f2; color:#991b1b; border:1px solid #fecdd3; }
+    .controls, .bottom-actions { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+    .nav-btn, .small-btn { border:none; background:#111; color:white; border-radius:16px; padding:12px 16px; font-size:.98rem; font-weight:700; cursor:pointer; }
+    .nav-btn.secondary, .small-btn.secondary { background:#e9e9e9; color:#111; }
+    .stats-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin-top:16px; }
+    .stat .label { color:var(--muted); font-size:.92rem; } .stat .value { font-size:1.35rem; font-weight:800; margin-top:6px; }
+    .pill { display:inline-block; padding:4px 10px; border-radius:999px; background:#f3f4f6; color:#374151; font-size:.83rem; font-weight:700; margin-bottom:8px; }
+    @media (max-width:640px){ .title{font-size:1.65rem;} .screen{padding:14px;} .menu-btn{padding:18px;} .question-text{font-size:1.08rem;} }
+  </style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="title-row">
+      <div style="width:56px"></div>
+      <div class="title">📚 Question Bank Practice</div>
+      <div class="title-badge" id="openProgress">Progress</div>
+    </div>
+  </div>
+
+  <section class="screen active" id="menuScreen">
+    <div class="menu-list" id="menuList"></div>
+    <div class="hint">Progress is saved automatically on this device. Tap “Progress” in the top-right corner to review stats.</div>
+  </section>
+
+  <section class="screen" id="quizScreen">
+    <div class="card">
+      <div class="meta-row"><div id="quizModeLabel">Mode</div><div id="questionCounter">1 / 1</div></div>
+      <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="question-text" id="questionText"></div>
+      <div class="options" id="optionsBox"></div>
+      <div class="feedback" id="feedbackBox"></div>
+      <div class="controls">
+        <button class="nav-btn secondary" id="backToMenuBtn">Back</button>
+        <button class="nav-btn secondary" id="prevBtn">Previous</button>
+        <button class="nav-btn" id="submitBtn">Submit</button>
+        <button class="nav-btn" id="nextBtn">Next</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="screen" id="progressScreen">
+    <div class="stats-grid">
+      <div class="stat"><div class="label">Answered</div><div class="value" id="statAnswered">0</div></div>
+      <div class="stat"><div class="label">Correct</div><div class="value" id="statCorrect">0</div></div>
+      <div class="stat"><div class="label">Accuracy</div><div class="value" id="statAccuracy">0%</div></div>
+      <div class="stat"><div class="label">Wrong Notebook</div><div class="value" id="statWrong">0</div></div>
+    </div>
+    <div class="bottom-actions">
+      <button class="small-btn secondary" id="progressBackBtn">Back</button>
+      <button class="small-btn secondary" id="resetProgressBtn">Reset Progress</button>
+    </div>
+  </section>
+
+  <section class="screen" id="wrongScreen">
+    <div class="bottom-actions">
+      <button class="small-btn secondary" id="wrongBackBtn">Back</button>
+      <button class="small-btn secondary" id="clearWrongBtn">Clear Wrong Notebook</button>
+    </div>
+    <div class="list" id="wrongList"></div>
+  </section>
+</div>
+
+<script>
+const QUESTIONS = [
+  { id: 1, type: 'single', text: "Approximately what percentage of the world's fresh surface water is held within the Great Lakes system?", options: ["5%","10%","21%","50%"], answer: [2] },
+  { id: 2, type: 'single', text: "Which invasive species is notorious for attaching to hard surfaces, clogging water intake pipes, and drastically altering the food web of the Great Lakes?", options: ["Asian carp","Zebra mussel","Sea lamprey","Round goby"], answer: [1] },
+  { id: 3, type: 'single', text: "Which of the five Great Lakes contains the largest volume of water, holding more water than all the other Great Lakes combined?", options: ["Lake Superior","Lake Michigan","Lake Huron","Lake Ontario"], answer: [0] },
+  { id: 4, type: 'single', text: "Harmful algal blooms (HABs), driven primarily by agricultural runoff and phosphorus pollution, are most commonly and severely associated with which Great Lake?", options: ["Lake Superior","Lake Huron","Lake Erie","Lake Michigan"], answer: [2] },
+  { id: 5, type: 'single', text: "Which native fish species was historically the top apex predator in the Great Lakes but suffered severe population declines in the mid-20th century due to overfishing and invasive parasites?", options: ["Lake whitefish","Walleye","Lake sturgeon","Lake trout"], answer: [3] },
+  { id: 6, type: 'single', text: "The Great Lakes Water Quality Agreement, aimed at protecting and restoring the ecosystem, is a binational commitment between the United States and which other country?", options: ["Mexico","Canada","The United Kingdom","France"], answer: [1] },
+  { id: 7, type: 'single', text: "Which Great Lake is the only one located entirely within the borders of the United States?", options: ["Lake Erie","Lake Huron","Lake Ontario","Lake Michigan"], answer: [3] },
+  { id: 8, type: 'single', text: "What has historically been the primary pathway for the introduction of non-native aquatic invasive species into the Great Lakes?", options: ["Pet releases by aquarium owners","Ballast water discharge from transoceanic commercial ships","Intentional stocking by fisheries management","Migration through natural river systems"], answer: [1] },
+  { id: 9, type: 'single', text: "Which invasive plant species is known as an aggressive wetland invader that forms dense, towering mats in Great Lakes coastal areas, choking out native vegetation?", options: ["Wild rice","Duckweed","Phragmites (Common reed)","Water lily"], answer: [2] },
+  { id: 10, type: 'single', text: "Which group of invasive fish is currently considered a severe threat to the Great Lakes, prompting the use of underwater electrical barriers in the Chicago canal system to prevent their entry?", options: ["Bighead and silver carp (Asian carp)","Northern snakehead","Pacific salmon","Ruffe"], answer: [0] },
+  { id: 11, type: 'judge', text: "True or False: The waters of the Great Lakes are fully landlocked and do not connect to the world's oceans.", options: ["True","False"], answer: [1], explanation: "The Great Lakes are interconnected and eventually flow into the Atlantic Ocean via the St. Lawrence River." },
+  { id: 12, type: 'judge', text: "True or False: The sea lamprey is an invasive, eel-like parasite that attaches to native fish, such as lake trout, and feeds on their blood and body fluids.", options: ["True","False"], answer: [0] },
+  { id: 13, type: 'judge', text: "True or False: Commercial fishing is banned entirely across all five Great Lakes to protect native aquatic resources.", options: ["True","False"], answer: [1], explanation: "Commercial fishing remains regulated but active, especially for lake whitefish and walleye." },
+  { id: 14, type: 'judge', text: "True or False: Lake sturgeon are a prehistoric, bottom-dwelling native fish species known for their very short lifespans and rapid reproduction rates.", options: ["True","False"], answer: [1], explanation: "Lake sturgeon are long-lived and reproduce slowly." },
+  { id: 15, type: 'judge', text: "True or False: Lake Ontario is the smallest of the Great Lakes by surface area.", options: ["True","False"], answer: [0] },
+  { id: 16, type: 'judge', text: "True or False: The round goby is an invasive bottom-dwelling fish that competes with native fish for food and eats the eggs of native species like the smallmouth bass.", options: ["True","False"], answer: [0] },
+  { id: 17, type: 'judge', text: "True or False: Microplastics are considered a negligible issue in the Great Lakes ecosystem and are rarely found in the water column or aquatic life.", options: ["True","False"], answer: [1], explanation: "Microplastic pollution is a significant and growing concern in the Great Lakes." },
+  { id: 18, type: 'judge', text: "True or False: Coastal wetlands in the Great Lakes basin serve as vital nurseries for many species of fish and waterfowl, while also filtering pollutants from runoff.", options: ["True","False"], answer: [0] },
+  { id: 19, type: 'judge', text: "True or False: Lake Superior is the deepest of the five Great Lakes.", options: ["True","False"], answer: [0], explanation: "Lake Superior reaches a maximum depth of about 1,332 feet (406 meters)." },
+  { id: 20, type: 'judge', text: "True or False: Winter ice cover on the Great Lakes has no measurable impact on the aquatic ecosystem or water levels.", options: ["True","False"], answer: [1], explanation: "Ice cover influences shoreline erosion, fish spawning timing, and winter evaporation." }
+];
+
+const STORAGE_KEY = 'great_lakes_quiz_app_v1';
+function defaultState(){ return { answered:{}, wrongIds:[], sessions:{}, stats:{ answeredCount:0, correctCount:0 } }; }
+function loadState(){ try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState(); } catch { return defaultState(); } }
+const state = loadState();
+let currentMode = null, currentSet = [], currentIndex = 0, selection = [], answerLocked = false;
+
+const menuScreen = document.getElementById('menuScreen');
+const quizScreen = document.getElementById('quizScreen');
+const progressScreen = document.getElementById('progressScreen');
+const wrongScreen = document.getElementById('wrongScreen');
+const menuList = document.getElementById('menuList');
+const quizModeLabel = document.getElementById('quizModeLabel');
+const questionCounter = document.getElementById('questionCounter');
+const progressBar = document.getElementById('progressBar');
+const questionText = document.getElementById('questionText');
+const optionsBox = document.getElementById('optionsBox');
+const feedbackBox = document.getElementById('feedbackBox');
+
+function saveState(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderMenu(); renderProgress(); }
+function shuffle(arr){ const a=[...arr]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function byType(type){ return QUESTIONS.filter(q=>q.type===type); }
+function getWrongQuestions(){ return QUESTIONS.filter(q=>state.wrongIds.includes(q.id)); }
+function showScreen(screen){ [menuScreen,quizScreen,progressScreen,wrongScreen].forEach(s=>s.classList.remove('active')); screen.classList.add('active'); }
+function modeLabel(mode){ return ({single:'Single Choice',judge:'True / False',mixed:'Random Mixed',wrong:'Wrong Notebook'})[mode] || 'Quiz'; }
+function sortNum(arr){ return [...arr].sort((a,b)=>a-b); }
+function arraysEqual(a,b){ return a.length===b.length && a.every((x,i)=>x===b[i]); }
+function recomputeStats(){ const vals=Object.values(state.answered); state.stats.answeredCount=vals.length; state.stats.correctCount=vals.filter(x=>x.correct).length; }
+function persistSession(){ if (currentMode) state.sessions[currentMode] = { index: currentIndex }; localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+function renderMenu(){
+  const items = [
+    { label:`📘 Single Choice (${byType('single').length})`, action:()=>startMode('single') },
+    { label:`⚖️ True / False (${byType('judge').length})`, action:()=>startMode('judge') },
+    { label:`🎲 Random Test (Mixed)`, action:()=>startMode('mixed') },
+    { label:`📔 Wrong Notebook (${state.wrongIds.length})`, action:openWrongNotebook, special:true },
+  ];
+  menuList.innerHTML='';
+  items.forEach(item=>{ const btn=document.createElement('button'); btn.className='menu-btn'+(item.special?' special':''); btn.textContent=item.label; btn.onclick=item.action; menuList.appendChild(btn); });
+}
+
+function startMode(mode){
+  currentMode=mode;
+  if(mode==='single') currentSet=byType('single');
+  if(mode==='judge') currentSet=byType('judge');
+  if(mode==='mixed') currentSet=shuffle(QUESTIONS);
+  const saved=state.sessions[mode];
+  currentIndex=saved && saved.index<currentSet.length ? saved.index : 0;
+  showScreen(quizScreen); renderQuestion();
+}
+
+function openWrongNotebook(){ renderWrongNotebook(); showScreen(wrongScreen); }
+
+function renderQuestion(){
+  if(!currentSet.length){ questionText.textContent='No questions available.'; optionsBox.innerHTML=''; return; }
+  const q=currentSet[currentIndex];
+  const saved=state.answered[q.id];
+  selection=saved ? [...saved.userAnswer] : [];
+  answerLocked=!!saved;
+  quizModeLabel.textContent=modeLabel(currentMode);
+  questionCounter.textContent=`${currentIndex+1} / ${currentSet.length}`;
+  progressBar.style.width=`${((currentIndex+1)/currentSet.length)*100}%`;
+  questionText.textContent=q.text;
+  optionsBox.innerHTML='';
+  feedbackBox.className='feedback'; feedbackBox.textContent='';
+
+  q.options.forEach((opt,idx)=>{
+    const btn=document.createElement('button');
+    btn.className='option-btn';
+    btn.textContent=`${String.fromCharCode(65+idx)}) ${opt}`;
+    if(selection.includes(idx)) btn.classList.add('selected');
+    if(answerLocked){
+      if(q.answer.includes(idx)) btn.classList.add('correct');
+      if(selection.includes(idx) && !q.answer.includes(idx)) btn.classList.add('wrong');
+    }
+    btn.onclick=()=>chooseOption(idx);
+    optionsBox.appendChild(btn);
+  });
+
+  if(answerLocked) showFeedback(q, arraysEqual(sortNum(selection), sortNum(q.answer)));
+  persistSession();
+}
+
+function chooseOption(idx){
+  if(answerLocked) return;
+  const q=currentSet[currentIndex];
+  if(q.type==='single' || q.type==='judge') selection=[idx];
+  else selection = selection.includes(idx) ? selection.filter(x=>x!==idx) : [...selection, idx];
+  renderQuestion();
+}
+
+function showFeedback(q, correct){
+  feedbackBox.className='feedback show ' + (correct ? 'ok' : 'bad');
+  const rightText = q.answer.map(i=>String.fromCharCode(65+i)).join(', ');
+  feedbackBox.innerHTML = correct ? `Correct. Answer: ${rightText}` : `Incorrect. Correct answer: ${rightText}${q.explanation ? '<br><br>'+q.explanation : ''}`;
+}
+
+function submitCurrent(){
+  const q=currentSet[currentIndex];
+  if(!selection.length){ alert('Please select an answer first.'); return; }
+  const correct=arraysEqual(sortNum(selection), sortNum(q.answer));
+  answerLocked=true;
+  state.answered[q.id]={ userAnswer:[...selection], correct };
+  recomputeStats();
+  if(!correct){ if(!state.wrongIds.includes(q.id)) state.wrongIds.push(q.id); }
+  else { state.wrongIds = state.wrongIds.filter(id=>id!==q.id); }
+  saveState(); renderQuestion();
+}
+function nextQuestion(){ if(currentIndex<currentSet.length-1){ currentIndex+=1; renderQuestion(); } }
+function prevQuestion(){ if(currentIndex>0){ currentIndex-=1; renderQuestion(); } }
+
+function renderProgress(){
+  recomputeStats();
+  document.getElementById('statAnswered').textContent=state.stats.answeredCount;
+  document.getElementById('statCorrect').textContent=state.stats.correctCount;
+  document.getElementById('statWrong').textContent=state.wrongIds.length;
+  const acc = state.stats.answeredCount ? Math.round(state.stats.correctCount/state.stats.answeredCount*100) : 0;
+  document.getElementById('statAccuracy').textContent=`${acc}%`;
+}
+
+function renderWrongNotebook(){
+  const wrongList=document.getElementById('wrongList'); wrongList.innerHTML='';
+  const wrongQs=getWrongQuestions();
+  if(!wrongQs.length){ wrongList.innerHTML='<div class="empty">No wrong questions yet.</div>'; return; }
+  wrongQs.forEach(q=>{
+    const item=document.createElement('div');
+    item.className='list-item';
+    item.innerHTML=`<div class="pill">${q.type==='single'?'Single Choice':'True / False'}</div><div>${q.text}</div>`;
+    item.onclick=()=>{ currentMode='wrong'; currentSet=wrongQs; currentIndex=wrongQs.findIndex(x=>x.id===q.id); showScreen(quizScreen); renderQuestion(); };
+    wrongList.appendChild(item);
+  });
+}
+
+document.getElementById('submitBtn').onclick=submitCurrent;
+document.getElementById('nextBtn').onclick=nextQuestion;
+document.getElementById('prevBtn').onclick=prevQuestion;
+document.getElementById('backToMenuBtn').onclick=()=>showScreen(menuScreen);
+document.getElementById('openProgress').onclick=()=>{ renderProgress(); showScreen(progressScreen); };
+document.getElementById('progressBackBtn').onclick=()=>showScreen(menuScreen);
+document.getElementById('wrongBackBtn').onclick=()=>showScreen(menuScreen);
+document.getElementById('resetProgressBtn').onclick=()=>{ if(confirm('Reset all saved progress on this device?')){ localStorage.removeItem(STORAGE_KEY); location.reload(); } };
+document.getElementById('clearWrongBtn').onclick=()=>{ if(confirm('Clear the wrong-question notebook?')){ state.wrongIds=[]; saveState(); renderWrongNotebook(); } };
+
+renderMenu(); renderProgress();
+</script>
+</body>
+</html>
